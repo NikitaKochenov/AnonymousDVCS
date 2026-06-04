@@ -1,0 +1,42 @@
+services:
+  node1:
+    build: .
+    container_name: node1
+    hostname: node1
+    stdin_open: true
+    tty: true
+    volumes:
+      - node1_data:/data
+    networks:
+      - p2p-net
+
+  node2:
+    build: .
+    container_name: node2
+    hostname: node2
+    stdin_open: true
+    tty: true
+    volumes:
+      - node2_data:/data
+    networks:
+      - p2p-net
+
+  node3:
+    build: .
+    container_name: node3
+    hostname: node3
+    stdin_open: true
+    tty: true
+    volumes:
+      - node3_data:/data
+    networks:
+      - p2p-net
+
+volumes:
+  node1_data:
+  node2_data:
+  node3_data:
+
+networks:
+  p2p-net:
+    driver: bridge
