@@ -68,7 +68,9 @@ func (r *KeyRegistry) All() map[string][]byte {
 
 // exchangeKeys is called by the active side after connect.
 // Sends our public key to the peer and stores theirs.
-func exchangeKeys(ctx context.Context, h host.Host, peerID peer.ID, keys *KeyRegistry) {
+// rsaPriv is this node's RSA-2048 cryptographic identity (independent from
+// the libp2p host identity used for h.ID()).
+func exchangeKeys(ctx context.Context, h host.Host, peerID peer.ID, keys *KeyRegistry, rsaPriv crypto.PrivKey) {
 	s, err := h.NewStream(ctx, peerID, keyexProtocolID)
 	if err != nil {
 		fmt.Printf("[keyex] failed to open stream to %s: %v\n> ", peerID.String(), err)
@@ -78,8 +80,8 @@ func exchangeKeys(ctx context.Context, h host.Host, peerID peer.ID, keys *KeyReg
 
 	rw := bufio.NewReadWriter(bufio.NewReader(s), bufio.NewWriter(s))
 
-	// Marshal and send our public key
-	pubBytes, err := crypto.MarshalPublicKey(h.Peerstore().PrivKey(h.ID()).GetPublic())
+	// Marshal and send our public key (RSA identity, not the host key)
+	pubBytes, err := crypto.MarshalPublicKey(rsaPriv.GetPublic())
 	if err != nil {
 		fmt.Printf("[keyex] failed to marshal our public key: %v\n> ", err)
 		return
@@ -117,7 +119,9 @@ func exchangeKeys(ctx context.Context, h host.Host, peerID peer.ID, keys *KeyReg
 
 // handleKeyExStream is the passive side of the key exchange protocol.
 // Reads the initiator's public key, stores it, sends ours back.
-func handleKeyExStream(h host.Host, keys *KeyRegistry) network.StreamHandler {
+// rsaPriv is this node's RSA-2048 cryptographic identity (independent from
+// the libp2p host identity used for h.ID()).
+func handleKeyExStream(h host.Host, keys *KeyRegistry, rsaPriv crypto.PrivKey) network.StreamHandler {
 	return func(s network.Stream) {
 		defer s.Close()
 
@@ -137,8 +141,8 @@ func handleKeyExStream(h host.Host, keys *KeyRegistry) network.StreamHandler {
 		keys.Set(incoming.PeerID, incoming.PublicKey)
 		fmt.Printf("\n[keyex] stored public key for %s\n> ", shortID(incoming.PeerID))
 
-		// Send our public key back
-		pubBytes, err := crypto.MarshalPublicKey(h.Peerstore().PrivKey(h.ID()).GetPublic())
+		// Send our public key back (RSA identity, not the host key)
+		pubBytes, err := crypto.MarshalPublicKey(rsaPriv.GetPublic())
 		if err != nil {
 			return
 		}

@@ -120,7 +120,7 @@ func cmdPeers(_ []string, h host.Host, _ libp2pcrypto.PrivKey, registry *PeerReg
 	}
 }
 
-func cmdConnect(args []string, h host.Host, _ libp2pcrypto.PrivKey, registry *PeerRegistry, projects *ProjectRegistry, keys *KeyRegistry, seen *SeenSet, scanner *bufio.Scanner, _ *ProposalTracker) {
+func cmdConnect(args []string, h host.Host, priv libp2pcrypto.PrivKey, registry *PeerRegistry, projects *ProjectRegistry, keys *KeyRegistry, seen *SeenSet, scanner *bufio.Scanner, _ *ProposalTracker) {
 	if len(args) == 0 {
 		fmt.Println("Usage: connect <peer-index>")
 		return
@@ -147,7 +147,7 @@ func cmdConnect(args []string, h host.Host, _ libp2pcrypto.PrivKey, registry *Pe
 		return
 	}
 	fmt.Println("Connected!")
-	exchangeKeys(context.Background(), h, info.ID, keys)
+	exchangeKeys(context.Background(), h, info.ID, keys, priv)
 	syncWithPeer(context.Background(), h, info.ID, registry, projects, keys, scanner)
 }
 
@@ -179,7 +179,7 @@ func cmdPull(_ []string, h host.Host, _ libp2pcrypto.PrivKey, peers *PeerRegistr
 
 // ─── Project commands ─────────────────────────────────────────────────────────
 
-func cmdProjectCreate(args []string, h host.Host, _ libp2pcrypto.PrivKey, peers *PeerRegistry, projects *ProjectRegistry, keys *KeyRegistry, _ *SeenSet, _ *bufio.Scanner, _ *ProposalTracker) {
+func cmdProjectCreate(args []string, h host.Host, priv libp2pcrypto.PrivKey, peers *PeerRegistry, projects *ProjectRegistry, keys *KeyRegistry, _ *SeenSet, _ *bufio.Scanner, _ *ProposalTracker) {
 	if len(args) < 2 {
 		fmt.Println("Usage: project create <name> <peer-index> [peer-index...]")
 		fmt.Println("  Use -1 as your own index to include yourself as a member.")
@@ -227,7 +227,7 @@ func cmdProjectCreate(args []string, h host.Host, _ libp2pcrypto.PrivKey, peers 
 		var pubKeyBytes []byte
 
 		if peerID == h.ID().String() {
-			pub, err := libp2pcrypto.MarshalPublicKey(h.Peerstore().PrivKey(h.ID()).GetPublic())
+			pub, err := libp2pcrypto.MarshalPublicKey(priv.GetPublic())
 			if err != nil {
 				fmt.Printf("[warn] could not marshal own public key: %v\n", err)
 				continue
@@ -649,7 +649,7 @@ func cmdCreateProposal(args []string, h host.Host, priv libp2pcrypto.PrivKey, pe
 		// Resolve public key
 		var pubKeyBytes []byte
 		if peerID == h.ID().String() {
-			pub, err := libp2pcrypto.MarshalPublicKey(h.Peerstore().PrivKey(h.ID()).GetPublic())
+			pub, err := libp2pcrypto.MarshalPublicKey(priv.GetPublic())
 			if err != nil {
 				fmt.Printf("[warn] could not marshal own public key: %v\n", err)
 				continue

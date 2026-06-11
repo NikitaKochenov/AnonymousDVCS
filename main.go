@@ -28,14 +28,19 @@ func main() {
 		panic(err)
 	}
 
-	priv, err := loadOrCreateIdentity()
+	hostPriv, err := loadOrCreateHostIdentity()
+	if err != nil {
+		panic(err)
+	}
+
+	rsaPriv, err := loadOrCreateRSAIdentity()
 	if err != nil {
 		panic(err)
 	}
 
 	h, err := libp2p.New(
 		libp2p.ListenAddrStrings("/ip4/0.0.0.0/tcp/0"),
-		libp2p.Identity(priv),
+		libp2p.Identity(hostPriv),
 	)
 	if err != nil {
 		panic(err)
@@ -71,7 +76,7 @@ func main() {
 	h.SetStreamHandler(syncProtocolID, handleSyncStream(h, peers, projects, keys))
 	h.SetStreamHandler(commitProtocolID, handleCommitStream(h, peers, projects, keys, seen))
 	h.SetStreamHandler(blobProtocolID, handleBlobStream(h, projects))
-	h.SetStreamHandler(keyexProtocolID, handleKeyExStream(h, keys))
+	h.SetStreamHandler(keyexProtocolID, handleKeyExStream(h, keys, rsaPriv))
 	h.SetStreamHandler(blobPushProtocolID, handleBlobPushStream(h, projects))
 	h.SetStreamHandler(proposalProtocolID, handleProposalStream(h, peers, projects, keys, proposals))
 
@@ -83,5 +88,5 @@ func main() {
 
 	_ = context.Background()
 
-	runREPL(h, priv, peers, projects, keys, seen, proposals)
+	runREPL(h, rsaPriv, peers, projects, keys, seen, proposals)
 }
